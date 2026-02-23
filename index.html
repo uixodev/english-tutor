@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>English Tutor</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       var(--tg-theme-bg-color, #ffffff);
+    --bg2:      var(--tg-theme-secondary-bg-color, #f1f1f1);
+    --text:     var(--tg-theme-text-color, #111111);
+    --hint:     var(--tg-theme-hint-color, #888888);
+    --btn:      var(--tg-theme-button-color, #2481cc);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --border:   rgba(128,128,128,0.15);
+    --success:  #27ae60;
+    --danger:   #e74c3c;
+    --gold:     #f0a500;
+    --radius:   14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* ── SCREEN SYSTEM ── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    overflow: hidden;
+  }
+  .screen.active  { transform: translateX(0); }
+  .screen.behind  { transform: translateX(-40%); }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .topbar-back {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: var(--bg2);
+    color: var(--text); font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .topbar-title { font-size: 17px; font-weight: 800; flex: 1; }
+  .topbar-step {
+    font-family: 'Nunito Mono', monospace;
+    font-size: 12px; color: var(--hint);
+    background: var(--bg2);
+    padding: 3px 8px; border-radius: 20px;
+  }
+
+  /* ── SCROLLABLE BODY ── */
+  .screen-body {
+    flex: 1; overflow-y: auto;
+    padding: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── HOME SCREEN ── */
+  .home-hero {
+    text-align: center;
+    padding: 28px 8px 20px;
+  }
+  .home-emoji { font-size: 56px; line-height: 1; margin-bottom: 12px; }
+  .home-title { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+  .home-sub { font-size: 14px; color: var(--hint); line-height: 1.5; }
+
+  /* ── CARDS / SECTIONS ── */
+  .section { margin-bottom: 20px; }
+  .section-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--hint); margin-bottom: 8px;
+    padding: 0 2px;
+  }
+  .card {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-row {
+    display: flex; align-items: center;
+    padding: 13px 14px; gap: 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .card-row:last-child { border-bottom: none; }
+  .card-row:active { opacity: 0.6; }
+  .card-row-icon { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+  .card-row-label { flex: 1; font-size: 15px; font-weight: 600; }
+  .card-row-value { font-size: 14px; color: var(--hint); max-width: 120px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-row-arrow { color: var(--hint); font-size: 14px; }
+
+  /* ── BIG START BUTTON ── */
+  .btn-main {
+    width: 100%; padding: 16px;
+    background: var(--btn); color: var(--btn-text);
+    border: none; border-radius: var(--radius);
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px; font-weight: 800;
+    cursor: pointer; transition: opacity 0.15s;
+    margin-top: 8px;
+  }
+  .btn-main:active { opacity: 0.8; }
+  .btn-main:disabled { opacity: 0.4; cursor: default; }
+  .btn-main.secondary {
+    background: var(--bg2); color: var(--text);
+  }
+  .btn-main.success-btn { background: var(--success); }
+  .btn-main.small {
+    padding: 11px; font-size: 14px; margin-top: 0;
+  }
+
+  /* ── FORM ELEMENTS ── */
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    font-size: 13px; font-weight: 700; color: var(--hint);
+    margin-bottom: 6px; display: block;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .form-input {
+    width: 100%; padding: 13px 14px;
+    background: var(--bg2); border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    font-family: 'Nunito', sans-serif; font-size: 15px;
+    color: var(--text); outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--btn); }
+  .form-input::placeholder { color: var(--hint); }
+  textarea.form-input { resize: none; min-height: 80px; }
+  select.form-input { appearance: none; cursor: pointer; }
+
+  /* ── TAG INPUT ── */
+  .tags-wrap {
+    background: var(--bg2); border-radius: var(--radius);
+    border: 1.5px solid transparent;
+    padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px;
+    min-height: 48px; cursor: text;
+    transition: border-color 0.2s;
+  }
+  .tags-wrap:focus-within { border-color: var(--btn); }
+  .tag-pill {
+    background: var(--btn); color: var(--btn-text);
+    padding: 4px 10px; border-radius: 20px; font-size: 13px;
+    font-weight: 700; display: flex; align-items: center; gap: 5px;
+  }
+  .tag-pill button {
+    background: none; border: none; color: inherit;
+    font-size: 15px; cursor: pointer; padding: 0; line-height: 1;
+    opacity: 0.7;
+  }
+  .tag-input-field {
+    border: none; background: transparent; outline: none;
+    font-family: 'Nunito', sans-serif; font-size: 14px;
+    color: var(--text); min-width: 100px; flex: 1;
+    padding: 4px 2px;
+  }
+  .tag-input-field::placeholder { color: var(--hint); }
+
+  /* ── LOADER ── */
+  .loader-screen {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px;
+  }
+  .loader-screen.show { display: flex; }
+  .loader-emoji { font-size: 48px; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  .loader-text { font-size: 16px; font-weight: 700; color: var(--hint); text-align: center; }
+  .loader-dots span {
+    display: inline-block; width: 7px; height: 7px;
+    background: var(--btn); border-radius: 50%; margin: 0 3px;
+    animation: bounce 1.2s infinite;
+  }
+  .loader-dots span:nth-child(2) { animation-delay: .2s; }
+  .loader-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-10px)} }
+
+  /* ── READING PASSAGE ── */
+  .passage {
+    background: var(--bg2); border-radius: var(--radius);
+    padding: 16px; font-size: 16px; line-height: 1.8;
+    font-weight: 600; margin-bottom: 16px;
+    border-left: 4px solid var(--btn);
+  }
+  .passage .hl {
+    background: color-mix(in srgb, var(--gold) 25%, transparent);
+    border-radius: 4px; padding: 0 2px;
+    font-weight: 800; cursor: pointer;
+    border-bottom: 2px solid var(--gold);
+  }
+
+  /* ── WORD TOOLTIP POPUP ── */
+  .popup-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.5);
+    display: none; align-items: flex-end;
+  }
+  .popup-overlay.show { display: flex; }
+  .popup-sheet {
+    background: var(--bg); width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 32px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .popup-word { font-size: 26px; font-weight: 900; margin-bottom: 4px; }
+  .popup-type {
+    font-family: 'Nunito Mono', monospace;
+    font-size: 12px; color: var(--hint);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
+  }
+  .popup-definition { font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
+  .popup-example {
+    font-size: 14px; color: var(--hint); font-style: italic;
+    border-top: 1px solid var(--border); padding-top: 10px;
+  }
+  .popup-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: none; background: var(--bg2);
+    font-size: 16px; cursor: pointer; color: var(--hint);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── GRAMMAR BOX ── */
+  .grammar-box {
+    background: color-mix(in srgb, var(--btn) 10%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--btn) 30%, transparent);
+    border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .grammar-title { font-size: 15px; font-weight: 800; color: var(--btn); margin-bottom: 6px; }
+  .grammar-explain { font-size: 14px; line-height: 1.6; margin-bottom: 8px; }
+  .grammar-example {
+    font-family: 'Nunito Mono', monospace;
+    font-size: 13px; color: var(--btn);
+    background: color-mix(in srgb, var(--btn) 8%, transparent);
+    padding: 8px 12px; border-radius: 8px;
+  }
+
+  /* ── FLASHCARDS ── */
+  .flashcard-counter {
+    text-align: center; font-size: 13px; color: var(--hint);
+    margin-bottom: 12px; font-weight: 700;
+  }
+  .flashcard-area {
+    perspective: 1000px;
+    height: 220px; margin-bottom: 16px; position: relative;
+  }
+  .flashcard-inner {
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(.4,0,.2,1);
+    cursor: pointer;
+  }
+  .flashcard-inner.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute; inset: 0;
+    background: var(--bg2); border-radius: var(--radius);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .flashcard-face.back { transform: rotateY(180deg); }
+  .card-word { font-size: 32px; font-weight: 900; margin-bottom: 6px; }
+  .card-type {
+    font-family: 'Nunito Mono', monospace;
+    font-size: 11px; color: var(--hint); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .card-tap-hint { font-size: 12px; color: var(--hint); margin-top: 10px; }
+  .card-definition { font-size: 15px; line-height: 1.6; margin-bottom: 10px; font-weight: 600; }
+  .card-example { font-size: 13px; color: var(--hint); font-style: italic; line-height: 1.5; }
+  .flashcard-nav {
+    display: flex; gap: 10px; margin-bottom: 20px;
+  }
+  .flashcard-nav button {
+    flex: 1; padding: 12px;
+    background: var(--bg2); border: none; border-radius: var(--radius);
+    font-family: 'Nunito', sans-serif; font-size: 20px;
+    cursor: pointer; transition: opacity 0.15s;
+  }
+  .flashcard-nav button:active { opacity: 0.6; }
+  .flashcard-nav button:disabled { opacity: 0.3; cursor: default; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-track {
+    height: 6px; background: var(--bg2); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--btn); border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--hint); margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  /* ── QUIZ ── */
+  .quiz-question { font-size: 17px; font-weight: 700; line-height: 1.5; margin-bottom: 16px; }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .quiz-opt {
+    padding: 13px 16px; border-radius: var(--radius);
+    background: var(--bg2); border: 2px solid transparent;
+    font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 600;
+    text-align: left; cursor: pointer; transition: all 0.15s;
+    color: var(--text);
+  }
+  .quiz-opt:active:not(:disabled) { opacity: 0.7; }
+  .quiz-opt.correct { border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+  .quiz-opt.wrong   { border-color: var(--danger);  background: color-mix(in srgb, var(--danger)  12%, transparent); color: var(--danger); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback {
+    padding: 12px 14px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 600; line-height: 1.5;
+    margin-bottom: 14px; display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+  .quiz-feedback.wrong   { background: color-mix(in srgb, var(--danger)  12%, transparent); color: var(--danger); }
+
+  /* ── SCORE ── */
+  .score-wrap { text-align: center; padding: 32px 16px; }
+  .score-big { font-size: 72px; font-weight: 900; color: var(--btn); line-height: 1; }
+  .score-label { font-size: 15px; color: var(--hint); margin-top: 6px; font-weight: 600; }
+  .score-msg { font-size: 16px; font-weight: 700; margin-top: 16px; }
+
+  /* ── ERROR ── */
+  .error-box {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    color: var(--danger); border-radius: var(--radius);
+    padding: 12px 14px; font-size: 14px; font-weight: 600;
+    margin-bottom: 14px; display: none; line-height: 1.5;
+  }
+  .error-box.show { display: block; }
+
+  /* ── API KEY NOTICE ── */
+  .notice {
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    border-radius: var(--radius); padding: 12px 14px;
+    font-size: 13px; line-height: 1.6; margin-bottom: 16px;
+    color: var(--text);
+  }
+  .notice a { color: var(--btn); font-weight: 700; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ── ANKI EXPORT ── */
+  .anki-row {
+    background: var(--bg2); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 6px;
+    font-family: 'Nunito Mono', monospace; font-size: 12px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .anki-word { font-weight: 700; color: var(--btn); flex-shrink: 0; min-width: 80px; }
+  .anki-def  { color: var(--hint); font-size: 11px; }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div class="loader-screen" id="loader">
+  <div class="loader-emoji">📚</div>
+  <div class="loader-dots"><span></span><span></span><span></span></div>
+  <div class="loader-text" id="loader-text">Building your lesson…</div>
+</div>
+
+<!-- WORD POPUP -->
+<div class="popup-overlay" id="word-popup" onclick="closePopup(event)">
+  <div class="popup-sheet" style="position:relative">
+    <button class="popup-close" onclick="closeWordPopup()">✕</button>
+    <div class="popup-word"  id="popup-word"></div>
+    <div class="popup-type"  id="popup-type"></div>
+    <div class="popup-definition" id="popup-def"></div>
+    <div class="popup-example"    id="popup-ex"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 0 — HOME ═══════════════ -->
+<div class="screen active" id="s-home">
+  <div class="screen-body">
+    <div class="home-hero">
+      <div class="home-emoji">🇬🇧</div>
+      <div class="home-title">English Tutor</div>
+      <div class="home-sub">AI-powered lessons for A2 · B1 level<br>Vocabulary · Reading · Grammar · Quiz</div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Settings</div>
+      <div class="card">
+        <div class="card-row" onclick="navigate('s-settings')">
+          <span class="card-row-icon">🔑</span>
+          <span class="card-row-label">API Key</span>
+          <span class="card-row-value" id="home-key-status">Not set</span>
+          <span class="card-row-arrow">›</span>
+        </div>
+        <div class="card-row" onclick="navigate('s-settings')">
+          <span class="card-row-icon">📊</span>
+          <span class="card-row-label">Level</span>
+          <span class="card-row-value" id="home-level-display">B1</span>
+          <span class="card-row-arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">New Lesson</div>
+      <div class="card">
+        <div class="card-row" onclick="navigate('s-topic')">
+          <span class="card-row-icon">💬</span>
+          <span class="card-row-label">Topic</span>
+          <span class="card-row-value" id="home-topic-display">travel</span>
+          <span class="card-row-arrow">›</span>
+        </div>
+        <div class="card-row" onclick="navigate('s-words')">
+          <span class="card-row-icon">✏️</span>
+          <span class="card-row-label">Your Words</span>
+          <span class="card-row-value" id="home-words-display">tap to set</span>
+          <span class="card-row-arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-main" id="start-btn" onclick="startLesson()">✨ Start Lesson</button>
+
+    <div class="error-box" id="home-error"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 1 — SETTINGS ═══════════════ -->
+<div class="screen" id="s-settings">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div class="topbar-title">Settings</div>
+  </div>
+  <div class="screen-body">
+    <div class="notice">
+      Get a free Gemini API key at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>. Your key is saved only on this device.
+    </div>
+    <div class="form-group">
+      <label class="form-label">Gemini API Key</label>
+      <input class="form-input" type="password" id="input-apikey" placeholder="AIza…" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">English Level</label>
+      <select class="form-input" id="input-level">
+        <option value="A2">A2 — Elementary</option>
+        <option value="B1" selected>B1 — Intermediate</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Gemini Model</label>
+      <select class="form-input" id="input-model">
+        <option value="gemini-2.5-flash-lite" selected>gemini-2.5-flash-lite (free &amp; fast)</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash (smarter)</option>
+        <option value="gemini-2.5-pro">gemini-2.5-pro (best)</option>
+      </select>
+    </div>
+    <button class="btn-main" onclick="saveSettings()">Save Settings</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 2 — TOPIC ═══════════════ -->
+<div class="screen" id="s-topic">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div class="topbar-title">Choose Topic</div>
+  </div>
+  <div class="screen-body">
+    <div class="form-group">
+      <label class="form-label">Topic for today's lesson</label>
+      <input class="form-input" type="text" id="input-topic" placeholder="e.g. travel, food, sport, friendship…" value="travel" />
+    </div>
+    <div class="section-label" style="margin-top:8px">Quick picks</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px" id="topic-chips"></div>
+    <button class="btn-main" onclick="saveTopic()">Confirm Topic</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 3 — WORDS ═══════════════ -->
+<div class="screen" id="s-words">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div class="topbar-title">Your Words</div>
+  </div>
+  <div class="screen-body">
+    <div class="form-group">
+      <label class="form-label">Words you already know (optional)</label>
+      <div class="tags-wrap" id="tags-wrap" onclick="document.getElementById('tag-field').focus()">
+        <input class="tag-input-field" id="tag-field" placeholder="Type a word, press Enter…" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Words you want to learn (optional)</label>
+      <textarea class="form-input" id="input-unknown" placeholder="e.g. luggage, departure, itinerary&#10;Leave empty — AI will pick words for your level"></textarea>
+    </div>
+    <button class="btn-main" onclick="saveWords()">Save &amp; Go Back</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 4 — READING ═══════════════ -->
+<div class="screen" id="s-reading">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div class="topbar-title">Read the Passage</div>
+    <div class="topbar-step" id="reading-chips"></div>
+  </div>
+  <div class="screen-body">
+    <div class="passage" id="reading-passage"></div>
+    <div class="section-label">Grammar Focus</div>
+    <div id="grammar-section"></div>
+    <button class="btn-main" onclick="navigate('s-flashcards')">Flashcards →</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 5 — FLASHCARDS ═══════════════ -->
+<div class="screen" id="s-flashcards">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div class="topbar-title">Flashcards</div>
+    <div class="topbar-step" id="fc-counter"></div>
+  </div>
+  <div class="screen-body">
+    <div class="flashcard-area">
+      <div class="flashcard-inner" id="fc-inner" onclick="flipCard()">
+        <div class="flashcard-face front" id="fc-front">
+          <div class="card-type" id="fc-type"></div>
+          <div class="card-word" id="fc-word"></div>
+          <div class="card-tap-hint">Tap to see meaning</div>
+        </div>
+        <div class="flashcard-face back" id="fc-back">
+          <div class="card-definition" id="fc-def"></div>
+          <div class="card-example"    id="fc-ex"></div>
+        </div>
+      </div>
+    </div>
+    <div class="flashcard-nav">
+      <button id="fc-prev" onclick="fcNav(-1)">←</button>
+      <button id="fc-next" onclick="fcNav(1)">→</button>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">Anki Export</div>
+    <div id="anki-list"></div>
+    <button class="btn-main secondary small" style="margin-top:10px" onclick="copyAnki()">📋 Copy Anki cards</button>
+
+    <hr class="divider">
+    <button class="btn-main" onclick="navigate('s-quiz')">Take the Quiz →</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 6 — QUIZ ═══════════════ -->
+<div class="screen" id="s-quiz">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goBack()">‹</button>
+    <div class="topbar-title">Quiz</div>
+    <div class="topbar-step" id="quiz-counter"></div>
+  </div>
+  <div class="screen-body">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="quiz-progress-label">Question 1</span>
+        <span id="quiz-score-label">0 correct</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="quiz-fill" style="width:0%"></div></div>
+    </div>
+
+    <div id="quiz-container">
+      <div class="quiz-question" id="quiz-q"></div>
+      <div class="quiz-options"  id="quiz-opts"></div>
+      <div class="quiz-feedback" id="quiz-fb"></div>
+      <button class="btn-main" id="quiz-next-btn" style="display:none" onclick="nextQuestion()">Next →</button>
+    </div>
+
+    <div id="quiz-result" style="display:none">
+      <div class="score-wrap">
+        <div class="score-big"  id="score-big"></div>
+        <div class="score-label">correct answers</div>
+        <div class="score-msg"  id="score-msg"></div>
+      </div>
+      <button class="btn-main success-btn" onclick="newLesson()">🔄 New Lesson</button>
+      <button class="btn-main secondary" style="margin-top:10px" onclick="navigate('s-flashcards')">Review Flashcards</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Telegram Web App init ──
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('bg_color');
+}
+
+// ── State ──
+const state = {
+  apiKey:    localStorage.getItem('eng_apikey') || '',
+  level:     localStorage.getItem('eng_level')  || 'B1',
+  model:     localStorage.getItem('eng_model')  || 'gemini-2.5-flash-lite',
+  topic:     localStorage.getItem('eng_topic')  || 'travel',
+  knownWords:   [],
+  unknownWords: [],
+  lesson:    null,
+  fcIndex:   0,
+  fcFlipped: false,
+  quizIdx:   0,
+  quizScore: 0,
+};
+
+// ── Screen navigation ──
+let history = ['s-home'];
+function navigate(id) {
+  const cur = document.getElementById(history[history.length - 1]);
+  const next = document.getElementById(id);
+  cur.classList.add('behind');
+  cur.classList.remove('active');
+  next.classList.add('active');
+  next.classList.remove('behind');
+  history.push(id);
+}
+function goBack() {
+  if (history.length <= 1) return;
+  const cur = document.getElementById(history.pop());
+  const prev = document.getElementById(history[history.length - 1]);
+  cur.classList.remove('active', 'behind');
+  cur.style.transform = '';
+  setTimeout(() => { cur.style.transform = ''; }, 350);
+  cur.classList.add('screen'); // reset
+  prev.classList.remove('behind');
+  prev.classList.add('active');
+  // force re-render
+  cur.offsetHeight;
+  cur.style.transform = 'translateX(100%)';
+  setTimeout(() => { cur.style.transform = ''; }, 10);
+}
+
+// ── Loader ──
+function setLoading(show, text = 'Building your lesson…') {
+  document.getElementById('loader').classList.toggle('show', show);
+  document.getElementById('loader-text').textContent = text;
+}
+
+// ── Error ──
+function showHomeError(msg) {
+  const el = document.getElementById('home-error');
+  el.textContent = msg;
+  el.classList.toggle('show', !!msg);
+}
+
+// ── Init UI from state ──
+function refreshHome() {
+  document.getElementById('home-key-status').textContent = state.apiKey ? '✓ Set' : 'Not set';
+  document.getElementById('home-level-display').textContent = state.level;
+  document.getElementById('home-topic-display').textContent = state.topic;
+  const wCount = state.knownWords.length + state.unknownWords.length;
+  document.getElementById('home-words-display').textContent = wCount ? `${wCount} word(s)` : 'tap to set';
+  document.getElementById('input-apikey').value = state.apiKey;
+  document.getElementById('input-level').value  = state.level;
+  document.getElementById('input-model').value  = state.model;
+  document.getElementById('input-topic').value  = state.topic;
+}
+
+// ── Settings ──
+function saveSettings() {
+  state.apiKey = document.getElementById('input-apikey').value.trim();
+  state.level  = document.getElementById('input-level').value;
+  state.model  = document.getElementById('input-model').value;
+  localStorage.setItem('eng_apikey', state.apiKey);
+  localStorage.setItem('eng_level',  state.level);
+  localStorage.setItem('eng_model',  state.model);
+  if (tg) tg.showPopup({ title: 'Saved!', message: 'Settings saved.', buttons: [{type:'ok'}] });
+  refreshHome();
+  goBack();
+}
+
+// ── Topic quick picks ──
+const TOPICS = ['travel','food','sport','animals','technology','family','health','school','music','nature','shopping','weather'];
+function buildTopicChips() {
+  document.getElementById('topic-chips').innerHTML = TOPICS.map(t =>
+    `<button onclick="document.getElementById('input-topic').value='${t}'" style="
+      padding:7px 14px; border-radius:20px; border:1.5px solid var(--border);
+      background:var(--bg2); font-family:'Nunito',sans-serif; font-size:14px;
+      font-weight:700; color:var(--text); cursor:pointer;">${t}</button>`
+  ).join('');
+}
+buildTopicChips();
+
+function saveTopic() {
+  state.topic = document.getElementById('input-topic').value.trim() || 'travel';
+  localStorage.setItem('eng_topic', state.topic);
+  refreshHome();
+  goBack();
+}
+
+// ── Tag input ──
+const tagField = document.getElementById('tag-field');
+tagField.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    addTag(tagField.value.replace(/,$/, '').trim());
+  }
+  if (e.key === 'Backspace' && tagField.value === '') {
+    const pills = document.querySelectorAll('.tag-pill');
+    if (pills.length) removeTag(pills[pills.length - 1]);
+  }
+});
+function addTag(w) {
+  if (!w || state.knownWords.includes(w.toLowerCase())) return;
+  w = w.toLowerCase();
+  state.knownWords.push(w);
+  const pill = document.createElement('div');
+  pill.className = 'tag-pill';
+  pill.dataset.word = w;
+  pill.innerHTML = `${w} <button onclick="removeTag(this.parentElement)">×</button>`;
+  document.getElementById('tags-wrap').insertBefore(pill, tagField);
+  tagField.value = '';
+}
+function removeTag(el) {
+  state.knownWords = state.knownWords.filter(w => w !== el.dataset.word);
+  el.remove();
+}
+function saveWords() {
+  const raw = document.getElementById('input-unknown').value.trim();
+  state.unknownWords = raw ? raw.split(/[\n,]+/).map(w => w.trim()).filter(Boolean) : [];
+  refreshHome();
+  goBack();
+}
+
+// ── Gemini API call ──
+async function callGemini(prompt, systemPrompt) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${state.model}:generateContent?key=${state.apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 2000, temperature: 0.7 },
+      }),
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API error ${res.status}`);
+  }
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+// ── Parse JSON robustly ──
+function parseJSON(raw) {
+  let clean = raw.replace(/```(?:json)?/gi, '').replace(/```/g, '');
+  const s = clean.indexOf('{'), e = clean.lastIndexOf('}');
+  if (s === -1 || e === -1) throw new Error('No JSON in response. Please try again.');
+  clean = clean.slice(s, e + 1).trim();
+  // Attempt 1
+  try { return JSON.parse(clean); } catch(_) {}
+  // Attempt 2: fix common issues
+  let fixed = clean
+    .replace(/\u2018|\u2019/g, "'")
+    .replace(/\u201C|\u201D/g, '"')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/,\s*([}\]])/g, '$1');
+  try { return JSON.parse(fixed); } catch(e2) {
+    throw new Error('AI returned invalid JSON. Tap Start Lesson to try again.');
+  }
+}
+
+// ── Generate lesson ──
+async function startLesson() {
+  showHomeError('');
+  if (!state.apiKey) { showHomeError('Please set your Gemini API key in Settings first.'); return; }
+
+  setLoading(true, 'Building your lesson…');
+
+  const knownStr   = state.knownWords.length   ? `Known words: ${state.knownWords.join(', ')}` : '';
+  const unknownStr = state.unknownWords.length  ? `Words to teach: ${state.unknownWords.join(', ')}` : `Choose 8 good vocabulary words for topic "${state.topic}" at ${state.level} level.`;
+
+  const prompt = `Create a complete English lesson for a ${state.level} student.
+Topic: "${state.topic}"
+${knownStr}
+${unknownStr}
+
+Return ONLY valid JSON (no markdown, no fences, start with {, end with }):
+{
+  "vocabulary": [
+    { "word": "...", "type": "noun/verb/adj/adv/phrase", "definition": "simple 1-sentence definition", "example": "short example sentence" }
+  ],
+  "passage": "120-150 word passage about the topic at ${state.level} level. Use simple grammar. Include ALL vocabulary words naturally.",
+  "grammar": {
+    "title": "Grammar point from the passage",
+    "explanation": "2-sentence explanation for ${state.level} level",
+    "example": "One example sentence"
+  },
+  "quiz": [
+    { "question": "...", "options": ["A) ...", "B) ...", "C) ...", "D) ..."], "answer": 0, "explanation": "1-sentence explanation" }
+  ]
+}
+Rules: vocabulary=8 words, quiz=5 questions (2 comprehension + 2 vocabulary + 1 grammar), no double quotes inside string values, no trailing commas.`;
+
+  try {
+    const raw = await callGemini(prompt, 'You are an expert English teacher. Return only valid JSON. No markdown, no code fences. No double quotes inside strings. No trailing commas. Start directly with {.');
+    state.lesson = parseJSON(raw);
+    setLoading(false);
+    renderLesson();
+    navigate('s-reading');
+  } catch (err) {
+    setLoading(false);
+    const isKey = err.message.includes('401') || err.message.includes('403') || err.message.toLowerCase().includes('api key');
+    showHomeError(err.message + (isKey ? ' Check your API key in Settings.' : ''));
+  }
+}
+
+// ── Render lesson ──
+function renderLesson() {
+  const d = state.lesson;
+
+  // Reading
+  document.getElementById('reading-chips').textContent = state.level;
+  let passage = d.passage;
+  d.vocabulary.forEach(v => {
+    const re = new RegExp(`\\b(${v.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'gi');
+    passage = passage.replace(re, m =>
+      `<span class="hl" onclick="showWordPopup('${v.word}')">${m}</span>`
+    );
+  });
+  document.getElementById('reading-passage').innerHTML = passage;
+
+  // Grammar
+  document.getElementById('grammar-section').innerHTML = `
+    <div class="grammar-box">
+      <div class="grammar-title">${d.grammar.title}</div>
+      <div class="grammar-explain">${d.grammar.explanation}</div>
+      <div class="grammar-example">${d.grammar.example}</div>
+    </div>`;
+
+  // Flashcards
+  state.fcIndex = 0; state.fcFlipped = false;
+  renderFlashcard();
+
+  // Anki
+  document.getElementById('anki-list').innerHTML = d.vocabulary.map(v =>
+    `<div class="anki-row"><span class="anki-word">${v.word}</span><span class="anki-def">${v.definition}</span></div>`
+  ).join('');
+
+  // Quiz
+  state.quizIdx = 0; state.quizScore = 0;
+  renderQuizQuestion();
+}
+
+// ── Word popup ──
+function showWordPopup(word) {
+  const v = state.lesson.vocabulary.find(x => x.word.toLowerCase() === word.toLowerCase());
+  if (!v) return;
+  document.getElementById('popup-word').textContent = v.word;
+  document.getElementById('popup-type').textContent = v.type;
+  document.getElementById('popup-def').textContent  = v.definition;
+  document.getElementById('popup-ex').textContent   = `"${v.example}"`;
+  document.getElementById('word-popup').classList.add('show');
+}
+function closeWordPopup() { document.getElementById('word-popup').classList.remove('show'); }
+function closePopup(e)    { if (e.target === document.getElementById('word-popup')) closeWordPopup(); }
+
+// ── Flashcards ──
+function renderFlashcard() {
+  const d = state.lesson.vocabulary;
+  const i = state.fcIndex;
+  const v = d[i];
+  document.getElementById('fc-counter').textContent = `${i + 1} / ${d.length}`;
+  document.getElementById('fc-type').textContent = v.type;
+  document.getElementById('fc-word').textContent = v.word;
+  document.getElementById('fc-def').textContent  = v.definition;
+  document.getElementById('fc-ex').textContent   = `"${v.example}"`;
+  const inner = document.getElementById('fc-inner');
+  inner.classList.remove('flipped');
+  state.fcFlipped = false;
+  document.getElementById('fc-prev').disabled = (i === 0);
+  document.getElementById('fc-next').disabled = (i === d.length - 1);
+}
+function flipCard() {
+  state.fcFlipped = !state.fcFlipped;
+  document.getElementById('fc-inner').classList.toggle('flipped', state.fcFlipped);
+}
+function fcNav(dir) {
+  const newIdx = state.fcIndex + dir;
+  if (newIdx < 0 || newIdx >= state.lesson.vocabulary.length) return;
+  state.fcIndex = newIdx;
+  renderFlashcard();
+}
+
+// ── Anki copy ──
+function copyAnki() {
+  const text = state.lesson.vocabulary.map(v => `${v.word}\t${v.definition}\t${v.example}`).join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    if (tg) tg.showPopup({ title: 'Copied!', message: 'Paste into a .txt file and import into Anki.', buttons: [{type:'ok'}] });
+    else alert('Copied! Paste into a .txt and import into Anki.');
+  });
+}
+
+// ── Quiz ──
+function renderQuizQuestion() {
+  const questions = state.lesson.quiz;
+  const total = questions.length;
+  const i = state.quizIdx;
+
+  document.getElementById('quiz-counter').textContent = `${i + 1} / ${total}`;
+  document.getElementById('quiz-progress-label').textContent = `Question ${i + 1} of ${total}`;
+  document.getElementById('quiz-score-label').textContent = `${state.quizScore} correct`;
+  document.getElementById('quiz-fill').style.width = `${(i / total) * 100}%`;
+
+  const q = questions[i];
+  document.getElementById('quiz-q').textContent = q.question;
+  document.getElementById('quiz-opts').innerHTML = q.options.map((opt, idx) =>
+    `<button class="quiz-opt" onclick="selectAnswer(${idx})">${opt}</button>`
+  ).join('');
+  document.getElementById('quiz-fb').className = 'quiz-feedback';
+  document.getElementById('quiz-fb').textContent = '';
+  document.getElementById('quiz-next-btn').style.display = 'none';
+}
+
+function selectAnswer(idx) {
+  const q = state.lesson.quiz[state.quizIdx];
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.disabled = true);
+  const correct = idx === q.answer;
+  if (correct) state.quizScore++;
+  opts[q.answer].classList.add('correct');
+  if (!correct) opts[idx].classList.add('wrong');
+  const fb = document.getElementById('quiz-fb');
+  fb.className = `quiz-feedback show ${correct ? 'correct' : 'wrong'}`;
+  fb.textContent = (correct ? '✓ Correct! ' : '✗ Not quite. ') + q.explanation;
+  document.getElementById('quiz-score-label').textContent = `${state.quizScore} correct`;
+  document.getElementById('quiz-next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+  state.quizIdx++;
+  if (state.quizIdx < state.lesson.quiz.length) {
+    renderQuizQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+function finishQuiz() {
+  document.getElementById('quiz-container').style.display = 'none';
+  document.getElementById('quiz-result').style.display = 'block';
+  document.getElementById('quiz-fill').style.width = '100%';
+  const total = state.lesson.quiz.length;
+  document.getElementById('score-big').textContent = `${state.quizScore}/${total}`;
+  const pct = state.quizScore / total;
+  const msgs = ['📚 Keep going! Review the flashcards and try again.', '👍 Good job! A bit more practice and you\'ll nail it.', '🎉 Great work! You understand the lesson well.', '🌟 Perfect score! Amazing work!'];
+  document.getElementById('score-msg').textContent = msgs[pct === 1 ? 3 : pct >= 0.8 ? 2 : pct >= 0.6 ? 1 : 0];
+  if (tg && pct >= 0.8) tg.showConfetti?.();
+}
+
+function newLesson() {
+  // reset quiz UI for next time
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('quiz-result').style.display = 'none';
+  state.lesson = null;
+  // go all the way home
+  history = ['s-home'];
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active', 'behind');
+  });
+  document.getElementById('s-home').classList.add('active');
+  showHomeError('');
+}
+
+// ── Init ──
+refreshHome();
+</script>
+</body>
+</html>
